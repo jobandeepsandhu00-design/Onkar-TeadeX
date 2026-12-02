@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
+const App = React.lazy(() => import("./App"));
 import {
   getAuthPersistence,
   login,
@@ -14,6 +14,10 @@ import {
 } from "./api";
 import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, Check } from "lucide-react";
 import "./index.css";
+import CinematicBackground, { useReducedMotion } from "./login/CinematicBackground";
+import Arrival from "./login/Arrival";
+import gsap from "gsap";
+import "./login/login.css";
 import { NotificationCenterProvider } from "./notifications/NotificationCenter";
 import Jarvis from "./jarvis/Jarvis";
 import { JARVIS_ENABLED } from "./jarvis/app-bridge";
@@ -54,488 +58,6 @@ if (typeof window !== "undefined") {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Live Candlestick + Moving Average Canvas Background
-───────────────────────────────────────────────────────────── */
-function CandlestickBackground() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const CANDLE_W = 10;
-    const CANDLE_GAP = 5;
-    const TOTAL_W = CANDLE_W + CANDLE_GAP;
-    const MA_PERIOD = 20;
-    const EMA_PERIOD = 9;
-    const SCROLL_SPEED = 0.35;
-
-    // Resize canvas to fill window
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    // Generate initial candle series (random walk)
-    let price = 1.2800;
-    const candles: Array<{ o: number; h: number; l: number; c: number }> = [];
-
-    const addCandle = () => {
-      const last = candles.length ? candles[candles.length - 1].c : price;
-      const drift = (Math.random() - 0.485) * 0.0028;
-      const o = last;
-      const c = o + drift;
-      const wick = Math.random() * 0.0014;
-      const h = Math.max(o, c) + wick + Math.random() * 0.0006;
-      const l = Math.min(o, c) - wick - Math.random() * 0.0006;
-      candles.push({ o, h, l, c });
-    };
-
-    const initCount = Math.ceil(window.innerWidth / TOTAL_W) + MA_PERIOD + 10;
-    for (let i = 0; i < initCount; i++) addCandle();
-
-    let offset = 0;
-    let animId: number | null = null;
-    let lastDrawAt = 0;
-
-    const draw = (time: number) => {
-      if (document.hidden) {
-        animId = null;
-        return;
-      }
-      if (time - lastDrawAt < 50) {
-        animId = requestAnimationFrame(draw);
-        return;
-      }
-      lastDrawAt = time;
-      const W = canvas.width;
-      const H = canvas.height;
-
-      ctx.clearRect(0, 0, W, H);
-
-      // Background
-      const bg = ctx.createLinearGradient(0, 0, W * 0.3, H);
-      bg.addColorStop(0, "#050b17");
-      bg.addColorStop(0.5, "#080f1e");
-      bg.addColorStop(1, "#03080f");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle grid
-      ctx.strokeStyle = "rgba(255,255,255,0.025)";
-      ctx.lineWidth = 1;
-      const gridRows = 8;
-      for (let r = 0; r <= gridRows; r++) {
-        const y = (H / gridRows) * r;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-      const gridCols = Math.ceil(W / 80);
-      for (let c = 0; c <= gridCols; c++) {
-        const x = (W / gridCols) * c;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      }
-
-      // Which candles are visible
-      const startIdx = Math.max(0, Math.floor(offset / TOTAL_W) - 1);
-      const visCount = Math.ceil(W / TOTAL_W) + 3;
-      const visible = candles.slice(startIdx, startIdx + visCount);
-      if (visible.length < 2) { animId = requestAnimationFrame(draw); return; }
-
-      // Price range from visible candles (plus context for MA)
-      const contextStart = Math.max(0, startIdx - MA_PERIOD);
-      const contextCandles = candles.slice(contextStart, startIdx + visCount);
-      const prices = contextCandles.flatMap(c => [c.h, c.l]);
-      const maxP = Math.max(...prices);
-      const minP = Math.min(...prices);
-      const range = maxP - minP || 0.001;
-      const PAD_TOP = H * 0.12;
-      const PAD_BOT = H * 0.12;
-      const chartH = H - PAD_TOP - PAD_BOT;
-
-      const toY = (p: number) => PAD_TOP + ((maxP - p) / range) * chartH;
-
-      // Helper: candle screen X
-      const candleX = (idx: number) => (idx - startIdx) * TOTAL_W - (offset % TOTAL_W);
-
-      // ── Draw 20-period SMA ──
-      const smaPoints: { x: number; y: number }[] = [];
-      for (let i = 0; i < visible.length; i++) {
-        const ci = startIdx + i;
-        if (ci < MA_PERIOD - 1) continue;
-        const slice = candles.slice(ci - MA_PERIOD + 1, ci + 1);
-        const sma = slice.reduce((s, c) => s + c.c, 0) / MA_PERIOD;
-        smaPoints.push({ x: candleX(ci) + CANDLE_W / 2, y: toY(sma) });
-      }
-
-      if (smaPoints.length > 1) {
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(245,158,11,0.75)";
-        ctx.lineWidth = 1.8;
-        ctx.lineJoin = "round";
-        ctx.moveTo(smaPoints[0].x, smaPoints[0].y);
-        for (let i = 1; i < smaPoints.length; i++) {
-          const prev = smaPoints[i - 1];
-          const curr = smaPoints[i];
-          const mx = (prev.x + curr.x) / 2;
-          ctx.bezierCurveTo(mx, prev.y, mx, curr.y, curr.x, curr.y);
-        }
-        ctx.stroke();
-
-        // Glow under MA line
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(245,158,11,0.2)";
-        ctx.lineWidth = 5;
-        ctx.lineJoin = "round";
-        ctx.moveTo(smaPoints[0].x, smaPoints[0].y);
-        for (let i = 1; i < smaPoints.length; i++) {
-          const prev = smaPoints[i - 1];
-          const curr = smaPoints[i];
-          const mx = (prev.x + curr.x) / 2;
-          ctx.bezierCurveTo(mx, prev.y, mx, curr.y, curr.x, curr.y);
-        }
-        ctx.stroke();
-      }
-
-      // ── Draw 9-period EMA ──
-      const emaPoints: { x: number; y: number }[] = [];
-      const k = 2 / (EMA_PERIOD + 1);
-      let ema = candles[0].c;
-      for (let i = 1; i < startIdx + visCount && i < candles.length; i++) {
-        ema = candles[i].c * k + ema * (1 - k);
-        if (i >= startIdx) {
-          emaPoints.push({ x: candleX(i) + CANDLE_W / 2, y: toY(ema) });
-        }
-      }
-
-      if (emaPoints.length > 1) {
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(99,102,241,0.65)";
-        ctx.lineWidth = 1.5;
-        ctx.lineJoin = "round";
-        ctx.moveTo(emaPoints[0].x, emaPoints[0].y);
-        for (let i = 1; i < emaPoints.length; i++) {
-          const prev = emaPoints[i - 1];
-          const curr = emaPoints[i];
-          const mx = (prev.x + curr.x) / 2;
-          ctx.bezierCurveTo(mx, prev.y, mx, curr.y, curr.x, curr.y);
-        }
-        ctx.stroke();
-      }
-
-      // ── Draw candles ──
-      visible.forEach((c, i) => {
-        const ci = startIdx + i;
-        const x = candleX(ci);
-        const bull = c.c >= c.o;
-        const bullColor = "rgba(34,197,94,";
-        const bearColor = "rgba(239,68,68,";
-        const baseColor = bull ? bullColor : bearColor;
-
-        const bodyTop = toY(Math.max(c.o, c.c));
-        const bodyBot = toY(Math.min(c.o, c.c));
-        const bodyH = Math.max(1.5, bodyBot - bodyTop);
-        const cx = x + CANDLE_W / 2;
-
-        // Wick
-        ctx.strokeStyle = baseColor + "0.55)";
-        ctx.lineWidth = 1.5;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(cx, toY(c.h));
-        ctx.lineTo(cx, toY(c.l));
-        ctx.stroke();
-
-        // Body
-        const grad = ctx.createLinearGradient(x, bodyTop, x, bodyBot);
-        if (bull) {
-          grad.addColorStop(0, "rgba(74,222,128,0.95)");
-          grad.addColorStop(1, "rgba(22,163,74,0.95)");
-        } else {
-          grad.addColorStop(0, "rgba(248,113,113,0.95)");
-          grad.addColorStop(1, "rgba(220,38,38,0.95)");
-        }
-        ctx.fillStyle = grad;
-
-        // Glow
-        ctx.shadowColor = bull ? "rgba(34,197,94,0.5)" : "rgba(239,68,68,0.5)";
-        ctx.shadowBlur = 6;
-
-        const radius = Math.min(2, bodyH / 2);
-        ctx.beginPath();
-        ctx.roundRect(x, bodyTop, CANDLE_W, bodyH, radius);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      });
-
-      // ── Price label on last candle ──
-      const lastCandle = candles[candles.length - 1];
-      const lastX = candleX(candles.length - 1);
-      if (lastX > 0 && lastX < W) {
-        const ly = toY(lastCandle.c);
-        // dashed line
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "rgba(245,158,11,0.45)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, ly);
-        ctx.lineTo(lastX, ly);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        // pill
-        const label = lastCandle.c.toFixed(4);
-        ctx.font = "bold 10px monospace";
-        const tw = ctx.measureText(label).width;
-        const pw = tw + 10;
-        ctx.fillStyle = "rgba(245,158,11,0.18)";
-        ctx.strokeStyle = "rgba(245,158,11,0.5)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(4, ly - 9, pw, 18, 4);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillText(label, 9, ly + 3.5);
-      }
-
-      // ── Edge vignettes ──
-      const vigL = ctx.createLinearGradient(0, 0, W * 0.12, 0);
-      vigL.addColorStop(0, "rgba(5,11,23,0.95)");
-      vigL.addColorStop(1, "rgba(5,11,23,0)");
-      ctx.fillStyle = vigL;
-      ctx.fillRect(0, 0, W * 0.12, H);
-
-      const vigR = ctx.createLinearGradient(W * 0.88, 0, W, 0);
-      vigR.addColorStop(0, "rgba(5,11,23,0)");
-      vigR.addColorStop(1, "rgba(5,11,23,0.95)");
-      ctx.fillStyle = vigR;
-      ctx.fillRect(W * 0.88, 0, W * 0.12, H);
-
-      // ── Top & bottom darkening (for readability) ──
-      const vigTop = ctx.createLinearGradient(0, 0, 0, H * 0.2);
-      vigTop.addColorStop(0, "rgba(5,11,23,0.7)");
-      vigTop.addColorStop(1, "rgba(5,11,23,0)");
-      ctx.fillStyle = vigTop;
-      ctx.fillRect(0, 0, W, H * 0.2);
-
-      const vigBot = ctx.createLinearGradient(0, H * 0.8, 0, H);
-      vigBot.addColorStop(0, "rgba(5,11,23,0)");
-      vigBot.addColorStop(1, "rgba(5,11,23,0.7)");
-      ctx.fillStyle = vigBot;
-      ctx.fillRect(0, H * 0.8, W, H * 0.2);
-
-      // Advance scroll
-      offset += SCROLL_SPEED;
-
-      // Generate new candles ahead of scroll
-      while ((candles.length * TOTAL_W) - offset < W + TOTAL_W * 5) {
-        addCandle();
-      }
-
-      // Keep only the visible window and moving-average context. Without
-      // pruning, an open login tab grows this array for as long as it runs.
-      const maxCandles = Math.ceil(W / TOTAL_W) + MA_PERIOD + 32;
-      if (candles.length > maxCandles) {
-        const removed = candles.length - maxCandles;
-        candles.splice(0, removed);
-        offset = Math.max(0, offset - removed * TOTAL_W);
-      }
-
-      animId = requestAnimationFrame(draw);
-    };
-
-    const syncAnimation = () => {
-      if (document.hidden) {
-        if (animId !== null) cancelAnimationFrame(animId);
-        animId = null;
-      } else if (animId === null) {
-        animId = requestAnimationFrame(draw);
-      }
-    };
-    document.addEventListener("visibilitychange", syncAnimation);
-    syncAnimation();
-
-    return () => {
-      if (animId !== null) cancelAnimationFrame(animId);
-      document.removeEventListener("visibilitychange", syncAnimation);
-      window.removeEventListener("resize", resize);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{ position: "fixed", inset: 0, width: "100%", height: "100%", zIndex: 0, display: "block" }}
-    />
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────
-   Legacy owner panel (owner access now uses the authenticated profile role)
-───────────────────────────────────────────────────────────── */
-function OwnerLoginPanel({ onAuthed, onClose }: { onAuthed: () => void; onClose: () => void }) {
-  const [digits, setDigits] = useState(["", "", "", ""]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const inputRefs = [
-    useRef<HTMLInputElement>(null),
-    useRef<HTMLInputElement>(null),
-    useRef<HTMLInputElement>(null),
-    useRef<HTMLInputElement>(null),
-  ];
-
-  useEffect(() => {
-    inputRefs[0].current?.focus();
-  }, []);
-
-  const handleDigit = (i: number, val: string) => {
-    const d = val.replace(/\D/g, "").slice(-1);
-    const next = [...digits];
-    next[i] = d;
-    setDigits(next);
-    setErr(null);
-    if (d && i < 3) inputRefs[i + 1].current?.focus();
-    if (next.every((x) => x !== "") && d) {
-      attemptOwnerLogin(next.join(""));
-    }
-  };
-
-  const handleKeyDown = (i: number, e: React.KeyboardEvent) => {
-    if (e.key === "Backspace" && !digits[i] && i > 0) {
-      inputRefs[i - 1].current?.focus();
-    }
-  };
-
-  const attemptOwnerLogin = async (code: string) => {
-    setBusy(true);
-    setErr(null);
-    try {
-      void code;
-      throw new Error("Owner access now uses your email account and protected profile role.");
-    } catch {
-      setErr("Incorrect code. Try again.");
-      setDigits(["", "", "", ""]);
-      setTimeout(() => inputRefs[0].current?.focus(), 50);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div style={{
-      position: "fixed", inset: 0, zIndex: 100,
-      display: "flex", alignItems: "center", justifyContent: "center",
-      padding: "24px 16px",
-      background: "rgba(0,0,0,0.75)",
-      backdropFilter: "blur(8px)",
-      WebkitBackdropFilter: "blur(8px)",
-    }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{
-        width: "100%", maxWidth: 340,
-        background: "rgba(10,14,26,0.97)",
-        border: "1px solid rgba(245,158,11,0.25)",
-        borderRadius: 24,
-        boxShadow: "0 30px 80px rgba(0,0,0,0.7), 0 0 40px rgba(245,158,11,0.08)",
-        padding: "32px 28px",
-        textAlign: "center",
-      }}>
-        {/* Crown icon */}
-        <div style={{
-          width: 64, height: 64, borderRadius: "50%", margin: "0 auto 16px",
-          background: "linear-gradient(135deg,rgba(245,158,11,0.2),rgba(251,191,36,0.1))",
-          border: "2px solid rgba(245,158,11,0.35)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          color: "#fbbf24",
-          boxShadow: "0 0 24px rgba(245,158,11,0.2)",
-        }}>
-          <ShieldCheck size={32} strokeWidth={1.5} />
-        </div>
-
-        <div style={{
-          fontFamily: "'Sora', sans-serif", fontSize: 18, fontWeight: 900,
-          background: "linear-gradient(90deg,#fbbf24,#f59e0b,#fbbf24)",
-          WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-          marginBottom: 4,
-        }}>Owner Access</div>
-        <div style={{ color: "#475569", fontSize: 12, marginBottom: 28 }}>
-          Enter your 4-digit owner code
-        </div>
-
-        {/* 4-digit boxes */}
-        <div style={{ display: "flex", gap: 12, justifyContent: "center", marginBottom: 20 }}>
-          {digits.map((d, i) => (
-            <input
-              key={i}
-              ref={inputRefs[i]}
-              type="password"
-              inputMode="numeric"
-              maxLength={1}
-              value={d}
-              onChange={(e) => handleDigit(i, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(i, e)}
-              disabled={busy || success}
-              style={{
-                width: 52, height: 60, borderRadius: 14,
-                background: d
-                  ? "rgba(245,158,11,0.12)"
-                  : "rgba(255,255,255,0.04)",
-                border: err
-                  ? "2px solid rgba(239,68,68,0.6)"
-                  : d
-                    ? "2px solid rgba(245,158,11,0.55)"
-                    : "2px solid rgba(255,255,255,0.1)",
-                color: "#fbbf24",
-                fontSize: 24, fontWeight: 900, textAlign: "center",
-                outline: "none", cursor: "pointer",
-                transition: "all 0.15s",
-                boxShadow: d ? "0 0 16px rgba(245,158,11,0.2)" : "none",
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Status */}
-        {success && (
-          <div style={{
-            padding: "10px 16px", borderRadius: 12, marginBottom: 16,
-            background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)",
-            color: "#34d399", fontSize: 13, fontWeight: 600,
-          }}>
-            ✓ Welcome back, Owner!
-          </div>
-        )}
-        {err && (
-          <div style={{
-            padding: "10px 16px", borderRadius: 12, marginBottom: 16,
-            background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)",
-            color: "#f87171", fontSize: 12,
-          }}>{err}</div>
-        )}
-
-        {busy && !success && (
-          <div style={{ color: "#64748b", fontSize: 12, marginBottom: 16 }}>Verifying…</div>
-        )}
-
-        <button
-          onClick={onClose}
-          style={{
-            background: "none", border: "none", cursor: "pointer",
-            color: "#334155", fontSize: 12, marginTop: 4,
-          }}
-        >
-          ← Back to login
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────────
    Auth Screen
 ───────────────────────────────────────────────────────────── */
 function AuthScreen({ onAuthed }: { onAuthed: () => void }) {
@@ -572,7 +94,9 @@ function AuthScreen({ onAuthed }: { onAuthed: () => void }) {
       } else {
         await register(email.trim().toLowerCase(), password);
       }
-      onAuthed();
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session) onAuthed();
+      else setNotice("Check your email to confirm your account, then sign in.");
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Something went wrong.";
       setErr(msg === "unauthorized" ? "Invalid email or password." : msg);
@@ -596,310 +120,52 @@ function AuthScreen({ onAuthed }: { onAuthed: () => void }) {
     }
   };
 
+  const screen = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const context = gsap.context(() => {
+      if (!reduced) gsap.from(".otx-enter", { y: 20, opacity: 0, duration: .9, stagger: .12, ease: "power3.out" });
+    }, screen);
+    return () => context.revert();
+  }, [reduced]);
+
   return (
-    <div style={{ position: "relative", minHeight: "100dvh", width: "100%", fontFamily: "'Inter', sans-serif" }}>
-      {/* Live chart background */}
-      <CandlestickBackground />
-
-      {/* Dark overlay so the form pops */}
-      <div style={{
-        position: "fixed", inset: 0, zIndex: 1,
-        background: "radial-gradient(ellipse at 50% 50%, rgba(5,11,23,0.65) 0%, rgba(5,11,23,0.9) 100%)",
-      }} />
-
-      {/* Background Typography Deco */}
-      <div className="hidden md:flex flex-col gap-4 pointer-events-none" style={{
-        position: "fixed", top: 40, left: 32, zIndex: 1,
-        color: "rgba(251,191,36,0.2)", fontSize: 10, fontWeight: 700, letterSpacing: "0.2em",
-        lineHeight: 1.8
-      }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <span>TRADE</span>
-          <span>SMARTER</span>
-          <span>GROW</span>
-          <span>FURTHER</span>
-        </div>
-        <div style={{ width: 24, height: 2, background: "rgba(251,191,36,0.3)" }} />
-      </div>
-
-      <div className="hidden md:flex flex-col gap-4 pointer-events-none items-end text-right" style={{
-        position: "fixed", top: 40, right: 32, zIndex: 1,
-        color: "rgba(251,191,36,0.2)", fontSize: 10, fontWeight: 700, letterSpacing: "0.2em",
-        lineHeight: 1.8
-      }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <span>DISCIPLINE</span>
-          <span>BUILDS</span>
-          <span>WEALTH</span>
-        </div>
-        <div style={{ width: 24, height: 2, background: "rgba(251,191,36,0.3)" }} />
-      </div>
-
-      <div className="hidden md:flex flex-col pointer-events-none" style={{
-        position: "fixed", bottom: 40, left: 32, zIndex: 1,
-        color: "rgba(148,163,184,0.3)", fontSize: 9, fontWeight: 600, letterSpacing: "0.25em",
-        lineHeight: 1.8
-      }}>
-        <span>MARKETS</span>
-        <span>IDEAS</span>
-        <span>EXECUTION</span>
-        <span>RESULTS</span>
-      </div>
-
-      <div className="hidden md:flex flex-col pointer-events-none text-right" style={{
-        position: "fixed", bottom: 40, right: 32, zIndex: 1,
-        color: "rgba(148,163,184,0.3)", fontSize: 9, fontWeight: 600, letterSpacing: "0.25em",
-        lineHeight: 1.8
-      }}>
-        <span>A BETTER</span>
-        <span>TRADER</span>
-        <span>TOMORROW</span>
-      </div>
-
-      {/* Content */}
-      <div style={{
-        position: "relative", zIndex: 2,
-        minHeight: "100dvh", display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center", padding: "24px 16px",
-      }}>
-
-        {/* Card */}
-        <div style={{
-          width: "100%", maxWidth: 420,
-          background: "linear-gradient(180deg, rgba(10,18,35,0.7) 0%, rgba(5,11,23,0.85) 100%)",
-          borderTop: "1px solid rgba(251, 191, 36, 0.4)",
-          borderBottom: "1px solid rgba(251, 191, 36, 0.4)",
-          borderLeft: "1px solid rgba(255,255,255,0.05)",
-          borderRight: "1px solid rgba(255,255,255,0.05)",
-          borderRadius: 24,
-          backdropFilter: "blur(24px)",
-          WebkitBackdropFilter: "blur(24px)",
-          boxShadow: "0 25px 60px rgba(0,0,0,0.8), 0 0 30px rgba(251, 191, 36, 0.1) inset",
-          padding: "40px 32px 32px",
-          position: "relative",
-          overflow: "hidden"
-        }}>
-
-          {/* Subtle top glow */}
-          <div style={{
-            position: "absolute", top: 0, left: "20%", right: "20%", height: 1,
-            background: "linear-gradient(90deg, transparent, #fbbf24, transparent)",
-            boxShadow: "0 0 20px 2px rgba(251,191,36,0.5)"
-          }} />
-
-          {/* Logo + title */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, marginBottom: 32 }}>
-            <div style={{ position: "relative" }}>
-              <div style={{
-                position: "absolute", inset: -12, borderRadius: "50%",
-                background: "rgba(245,158,11,0.15)", filter: "blur(16px)",
-              }} />
-              <img src="/onkar-tradex-lockup.webp" alt="Onkar TradeX — Trade smarter, grow further"
-                style={{ width: 210, height: 145, objectFit: "contain", position: "relative",
-                  filter: "drop-shadow(0 0 20px rgba(245,158,11,0.5))" }} />
-            </div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4, letterSpacing: "0.02em" }}>
-                {mode === "login" ? "Welcome back to your trading workspace" : "Create your private trading workspace"}
-              </div>
-            </div>
+    <div className="otx-login" ref={screen}>
+      <CinematicBackground />
+      <div className="otx-vignette" aria-hidden="true" />
+      <header className="otx-login-header otx-enter">
+        <a className="otx-brand" href="/" aria-label="Onkar TradeX home"><img src="/onkar-tradex-logo.png" alt="" /><span>ONKAR<span>TRADEX</span></span></a>
+        <span className="otx-header-note"><i /> YOUR PRIVATE TRADING WORKSPACE</span>
+      </header>
+      <main className="otx-login-layout">
+        <section className="otx-editorial otx-enter" aria-label="Trading workspace introduction">
+          <span className="otx-eyebrow"><i /> PRECISION. DISCIPLINE. PERSPECTIVE.</span>
+          <h1>A clearer edge.<br /><span>A stronger you.</span></h1>
+          <p>Turn market insight into measured action.<br />Your journal, your strategy, your next chapter.</p>
+          <div className="otx-editorial-rule" />
+          <div className="otx-capabilities"><span>01 <b>Journal</b></span><span>02 <b>Analyze</b></span><span>03 <b>Evolve</b></span></div>
+        </section>
+        <section className="otx-auth-card otx-enter" aria-labelledby="auth-title">
+          <div className="otx-card-kicker"><ShieldCheck size={16} /> THE TRADER’S WORKSPACE <span><ArrowRight size={14} /></span></div>
+          <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Build your edge."}</h2>
+          <p className="otx-card-description">{mode === "login" ? "Your next session starts with clarity." : "Create your private trading workspace."}</p>
+          <div className="otx-auth-tabs" aria-label="Account access">
+            {(["login", "register"] as const).map(m => <button key={m} type="button" aria-pressed={mode === m} disabled={busy} onClick={() => {setMode(m); setErr(null); setNotice(null);}}>{m === "login" ? "Sign in" : "Create account"}</button>)}
           </div>
-
-          <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
-          {/* Mode tabs */}
-          <div style={{
-            display: "flex", background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.06)",
-            borderRadius: 14, padding: 4, marginBottom: 28,
-          }}>
-            {(["login", "register"] as const).map((m) => (
-              <button
-                type="button"
-                key={m}
-                onClick={() => { setMode(m); setErr(null); }}
-                style={{
-                  flex: 1, padding: "10px 0", borderRadius: 10,
-                  fontSize: 14, fontWeight: 600, border: "none", cursor: "pointer",
-                  transition: "all 0.2s ease-in-out",
-                  background: mode === m ? "linear-gradient(135deg, #fbbf24, #f59e0b)" : "transparent",
-                  color: mode === m ? "#020617" : "#64748b",
-                  boxShadow: mode === m ? "0 2px 12px rgba(245,158,11,0.3)" : "none",
-                }}
-              >
-                {m === "login" ? "Log in" : "Sign up"}
-              </button>
-            ))}
-          </div>
-
-          {/* Fields */}
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#cbd5e1", marginBottom: 8 }}>
-              Email
-            </label>
-            <div style={{ position: "relative" }}>
-              <div style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#64748b" }}>
-                <Mail size={18} strokeWidth={2} />
-              </div>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                style={{
-                  width: "100%", background: "rgba(15, 23, 42, 0.6)",
-                  border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12,
-                  padding: "12px 16px 12px 42px", fontSize: 14, color: "#f1f5f9",
-                  outline: "none", transition: "all 0.2s"
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(251,191,36,0.5)";
-                  e.currentTarget.style.boxShadow = "0 0 0 2px rgba(251,191,36,0.1)";
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)";
-                  e.currentTarget.style.boxShadow = "none";
-                }}
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#cbd5e1", marginBottom: 8 }}>
-              Password
-            </label>
-            <div style={{ position: "relative" }}>
-              <div style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#64748b" }}>
-                <Lock size={18} strokeWidth={2} />
-              </div>
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && submit()}
-                placeholder="Enter your password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                style={{
-                  width: "100%", background: "rgba(15, 23, 42, 0.6)",
-                  border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12,
-                  padding: "12px 42px 12px 42px", fontSize: 14, color: "#f1f5f9",
-                  outline: "none", transition: "all 0.2s"
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(251,191,36,0.5)";
-                  e.currentTarget.style.boxShadow = "0 0 0 2px rgba(251,191,36,0.1)";
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)";
-                  e.currentTarget.style.boxShadow = "none";
-                }}
-              />
-              <button
-                onClick={() => setShowPassword(!showPassword)}
-                type="button"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                style={{
-                  position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)",
-                  color: "#64748b", background: "none", border: "none", cursor: "pointer",
-                  display: "flex", alignItems: "center", justifyContent: "center", padding: 4
-                }}
-              >
-                {showPassword ? <EyeOff size={18} strokeWidth={2} /> : <Eye size={18} strokeWidth={2} />}
-              </button>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-              <div style={{
-                width: 18, height: 18, borderRadius: 4,
-                border: rememberMe ? "none" : "1px solid rgba(255,255,255,0.2)",
-                background: rememberMe ? "#fbbf24" : "rgba(0,0,0,0.2)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                transition: "all 0.2s"
-              }}>
-                {rememberMe && <Check size={12} strokeWidth={3} color="#020617" />}
-              </div>
-              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="sr-only" />
-              <span style={{ fontSize: 13, color: "#e2e8f0" }}>Remember me</span>
-            </label>
-
-            {mode === "login" && (
-              <button type="button" onClick={forgotPassword} disabled={busy}
-                style={{ background: "none", border: "none", color: "#fbbf24", fontSize: 13, cursor: "pointer", transition: "color 0.2s" }}
-                onMouseEnter={(e) => e.currentTarget.style.color = "#fcd34d"}
-                onMouseLeave={(e) => e.currentTarget.style.color = "#fbbf24"}
-              >
-                Forgot password?
-              </button>
-            )}
-          </div>
-
-          {err && (
-            <div style={{
-              marginBottom: 20, padding: "12px 16px", borderRadius: 12,
-              background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)",
-              color: "#fca5a5", fontSize: 13, display: "flex", alignItems: "center", gap: 8
-            }}>
-              {err}
-            </div>
-          )}
-          {notice && (
-            <div style={{
-              marginBottom: 20, padding: "12px 16px", borderRadius: 12,
-              background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)",
-              color: "#6ee7b7", fontSize: 13
-            }}>
-              {notice}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={busy}
-            style={{
-              width: "100%", padding: "14px 0", borderRadius: 12,
-              background: busy ? "rgba(245,158,11,0.4)" : "linear-gradient(135deg, #fbbf24, #f59e0b)",
-              border: "none", cursor: busy ? "not-allowed" : "pointer",
-              color: "#020617", fontWeight: 700, fontSize: 15,
-              boxShadow: busy ? "none" : "0 4px 20px rgba(245,158,11,0.4)",
-              transition: "all 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 8
-            }}
-            onMouseEnter={(e) => !busy && (e.currentTarget.style.transform = "translateY(-1px)")}
-            onMouseLeave={(e) => !busy && (e.currentTarget.style.transform = "translateY(0)")}
-          >
-            {busy ? "Please wait…" : (mode === "login" ? "Log In" : "Sign Up")}
-            {!busy && <ArrowRight size={18} strokeWidth={2.5} />}
-          </button>
-
-          {mode === "login" && (
-            <button
-              type="button"
-              onClick={() => { setMode("register"); setErr(null); }}
-              disabled={busy}
-              style={{
-                width: "100%", marginTop: 16, padding: "14px 0", borderRadius: 12,
-                background: "transparent",
-                border: "1px solid rgba(251,191,36,0.3)", cursor: busy ? "not-allowed" : "pointer",
-                color: "#fbbf24", fontWeight: 600, fontSize: 15,
-                transition: "all 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 8
-              }}
-              onMouseEnter={(e) => !busy && (e.currentTarget.style.background = "rgba(251,191,36,0.05)")}
-              onMouseLeave={(e) => !busy && (e.currentTarget.style.background = "transparent")}
-            >
-              Create Account
-            </button>
-          )}
-
+          <form onSubmit={event => {event.preventDefault(); if (!busy) void submit();}} aria-busy={busy}>
+            <label htmlFor="otx-email">Email address</label>
+            <div className="otx-input"><Mail size={17} /><input id="otx-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} disabled={busy} /></div>
+            <label htmlFor="otx-password">Password</label>
+            <div className="otx-input"><Lock size={17} /><input id="otx-password" name="password" type={showPassword ? "text" : "password"} required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Enter your password" value={password} onChange={e => setPassword(e.target.value)} disabled={busy} /><button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+            <div className="otx-auth-options"><label><input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} disabled={busy} />Remember me</label>{mode === "login" && <button type="button" onClick={forgotPassword} disabled={busy}>Forgot password?</button>}</div>
+            {err && <div className="otx-auth-error" role="alert">{err}</div>}
+            {notice && <div className="otx-auth-notice" role="status">{notice}</div>}
+            <button type="submit" className="otx-submit" disabled={busy}><span>{busy ? "Please wait…" : mode === "login" ? "Enter workspace" : "Create workspace"}</span><ArrowRight size={18} /></button>
           </form>
-
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 28 }}>
-            <ShieldCheck size={16} color="#fbbf24" strokeWidth={2} />
-            <div style={{ color: "#64748b", fontSize: 12, letterSpacing: "0.05em", fontWeight: 500 }}>
-              Secure <span style={{ margin: "0 6px", color: "#475569" }}>•</span> Fast <span style={{ margin: "0 6px", color: "#475569" }}>•</span> Reliable
-            </div>
-          </div>
-        </div>
-      </div>
+          <div className="otx-card-footer"><ShieldCheck size={14} /><span>Private by design. Focused on you.</span></div>
+        </section>
+      </main>
+      <footer className="otx-login-footer otx-enter"><span>ONKAR TRADEX <b> / </b> BUILT FOR THE LONG GAME</span><span><i /> SIMULATED MARKET VISUALIZATION · NOT LIVE PRICES</span></footer>
     </div>
   );
 }
@@ -1061,7 +327,7 @@ function Root() {
 
   if (status === "out") return <AuthScreen onAuthed={() => setStatus("in")} />;
   if (status === "recovery") return <PasswordRecoveryScreen onDone={() => setStatus("in")} />;
-  return <><App onLogout={async () => {
+  return <React.Suspense fallback={<div className="otx-workspace-loading" role="status">Opening your workspace…</div>}><Arrival><App onLogout={async () => {
     try {
       await logout();
     } catch {
@@ -1069,7 +335,7 @@ function Root() {
     } finally {
       setStatus("out");
     }
-  }} />{JARVIS_ENABLED && <Jarvis />}</>;
+  }} />{JARVIS_ENABLED && <Jarvis />}</Arrival></React.Suspense>;
 }
 
 createRoot(document.getElementById("root")!).render(

@@ -1,0 +1,524 @@
+.otx-login {
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  background: #040d19;
+  color: #e9f4f3;
+  font-family: "Inter", sans-serif;
+  overflow: hidden;
+}
+.otx-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(ellipse at 30% 65%, #0b342f, transparent 58%), #040d19;
+  pointer-events: none;
+}
+.otx-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.otx-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(4, 13, 25, 0.2),
+      transparent 55%,
+      rgba(4, 13, 25, 0.4)
+    ),
+    linear-gradient(
+      0deg,
+      #040d19 0%,
+      transparent 24%,
+      transparent 72%,
+      rgba(4, 13, 25, 0.85)
+    );
+}
+.otx-login-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 34px 5vw;
+  position: relative;
+}
+.otx-brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  color: #f0f8f6;
+  letter-spacing: 0.13em;
+  font-size: 17px;
+  font-weight: 650;
+}
+.otx-brand > span > span,
+.otx-arrival > span > span {
+  font-weight: 300;
+  color: #87b6ac;
+  margin-left: 4px;
+}
+.otx-brand img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  animation: otx-logo-breathe 7s ease-in-out infinite;
+}
+.otx-header-note {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #9bb2bf;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.otx-header-note i,
+.otx-eyebrow i,
+.otx-login-footer i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  background: #48d6a9;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #48d6a966;
+}
+.otx-login-layout {
+  max-width: 1512px;
+  margin: 0 auto;
+  min-height: calc(100svh - 194px);
+  padding: 30px 7vw 70px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 8vw;
+  align-items: center;
+}
+.otx-editorial {
+  padding-bottom: 100px;
+  text-shadow: 0 3px 30px #040d19;
+}
+.otx-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    10px/1.6 "Inter",
+    sans-serif;
+  letter-spacing: 0.19em;
+  color: #95c7bd;
+}
+.otx-editorial h1 {
+  font-size: clamp(42px, 4.6vw, 76px);
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+  margin: 28px 0 23px;
+}
+.otx-editorial h1 span {
+  color: #8ed6bd;
+  font-weight: 300;
+}
+.otx-editorial p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #b1c2ca;
+  font-weight: 350;
+}
+.otx-editorial-rule {
+  width: 48px;
+  height: 1px;
+  background: #65b99e;
+  margin: 32px 0 22px;
+}
+.otx-capabilities {
+  display: flex;
+  gap: 27px;
+  font-size: 9px;
+  color: #67a38f;
+  letter-spacing: 0.06em;
+}
+.otx-capabilities b {
+  font-size: 11px;
+  color: #bdcdc9;
+  font-weight: 400;
+  margin-left: 7px;
+}
+.otx-auth-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  justify-self: end;
+  padding: 37px 35px 25px;
+  border: 1px solid #8cb1bc30;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #102632c2, #07131ee8 65%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    0 30px 90px #0007,
+    inset 0 1px 0 #d9fff521;
+}
+.otx-auth-card:before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 15%;
+  right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #a5e3d18c, transparent);
+}
+.otx-card-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 8px;
+  letter-spacing: 0.17em;
+  color: #95c9b9;
+  margin-bottom: 26px;
+}
+.otx-card-kicker > span {
+  margin-left: auto;
+  font-size: 18px;
+  color: #6b958c;
+}
+.otx-auth-card h2 {
+  font-size: 31px;
+  font-weight: 450;
+  letter-spacing: -0.045em;
+  margin: 0 0 9px;
+}
+.otx-card-description {
+  font-size: 12px;
+  color: #9db1bd;
+  margin: 0 0 27px;
+}
+.otx-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border: 1px solid #7295a51c;
+  border-radius: 9px;
+  background: #020b1470;
+  margin-bottom: 25px;
+}
+.otx-auth-tabs button {
+  font-size: 11px;
+  padding: 10px 4px;
+  color: #94aab6;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.otx-auth-tabs button[aria-pressed="true"] {
+  color: #e1f4ed;
+  background: #223b4380;
+  box-shadow: 0 1px 6px #0003;
+}
+.otx-auth-card form > label {
+  display: block;
+  font-size: 11px;
+  color: #c5d5da;
+  margin: 18px 0 9px;
+}
+.otx-input {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  border: 1px solid #75919f32;
+  background: #030d1880;
+  border-radius: 8px;
+  color: #77939f;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.otx-input:focus-within {
+  border-color: #5dd4ad;
+  box-shadow: 0 0 0 3px #36bc8b17;
+}
+.otx-input input {
+  width: 100%;
+  min-width: 0;
+  height: 47px;
+  font-size: 13px;
+  background: transparent;
+  color: #e8f4f2;
+  border: 0;
+  outline: 0;
+}
+.otx-input input::placeholder {
+  color: #7d95a2;
+}
+.otx-input button {
+  padding: 10px 0 10px 6px;
+  cursor: pointer;
+}
+.otx-auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 20px 0 25px;
+  font-size: 10px;
+}
+.otx-auth-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #b5c7cd;
+  cursor: pointer;
+}
+.otx-auth-options input {
+  accent-color: #5cdbb1;
+  width: 13px;
+  height: 13px;
+}
+.otx-auth-options button {
+  color: #8fd2b9;
+  cursor: pointer;
+  padding: 7px 0;
+}
+.otx-submit {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 19px;
+  background: linear-gradient(110deg, #83e7c1, #46cda4);
+  border: 1px solid #b1f8d880;
+  border-radius: 8px;
+  color: #042c23;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 5px 25px #20c3911c;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.otx-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px #20c39138;
+}
+.otx-submit svg {
+  transition: transform 0.25s;
+}
+.otx-submit:hover svg {
+  transform: translateX(3px);
+}
+.otx-auth-card button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.otx-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: #8ca9b1;
+  border-top: 1px solid #748f9a20;
+  margin-top: 27px;
+  padding-top: 21px;
+}
+.otx-auth-error,
+.otx-auth-notice {
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px;
+  border: 1px solid #ed7a7a50;
+  background: #42162470;
+  color: #ffc2cb;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+.otx-auth-notice {
+  background: #0d352b;
+  color: #b0f4dc;
+  border-color: #76d5af40;
+}
+.otx-login-footer {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 5vw 27px;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: #7e9aa6;
+  line-height: 1.8;
+}
+.otx-login-footer b {
+  margin: 0 10px;
+  color: #44616c;
+}
+.otx-login-footer i {
+  margin-right: 7px;
+  width: 4px;
+  height: 4px;
+}
+.otx-floating-price {
+  font: 12px monospace;
+  letter-spacing: 0.08em;
+  color: #85e6c6;
+  white-space: nowrap;
+  display: block;
+  text-shadow: 0 0 16px #2ce3a5;
+}
+.otx-price-phase {
+  display: block;
+  font: 7px monospace;
+  color: #88b9c9;
+  letter-spacing: 0.15em;
+  margin-top: 7px;
+  white-space: nowrap;
+}
+.otx-motion-control {
+  position: fixed;
+  bottom: 62px;
+  left: 5vw;
+  z-index: 3;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  border: 1px solid #7daaa633;
+  background: #071723a8;
+  color: #a6c8c0;
+  border-radius: 20px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.otx-motion-control:disabled {
+  cursor: default;
+}
+.otx-login :focus-visible {
+  outline: 2px solid #8ae8c7;
+  outline-offset: 4px;
+}
+.otx-input input:focus-visible {
+  outline: none;
+}
+.otx-arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(ellipse at 50% 70%, #123b36, #040d19 65%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: #c2f4e3;
+  font-size: 20px;
+  letter-spacing: 0.2em;
+}
+.otx-arrival[hidden] {
+  display: none;
+}
+@keyframes otx-logo-breathe {
+  50% {
+    filter: drop-shadow(0 0 8px #61d5b04d);
+    transform: translateY(-2px);
+  }
+}
+@media (min-width: 1600px) {
+  .otx-login-layout {
+    gap: 160px;
+  }
+}
+@media (max-width: 900px) {
+  .otx-login-layout {
+    gap: 5vw;
+    padding-left: 5vw;
+    padding-right: 5vw;
+  }
+  .otx-auth-card {
+    padding: 30px 25px;
+  }
+  .otx-editorial h1 {
+    font-size: 46px;
+  }
+  .otx-header-note {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .otx-login-header {
+    padding: 24px 24px 12px;
+    padding-top: max(24px, env(safe-area-inset-top));
+  }
+  .otx-brand {
+    font-size: 14px;
+  }
+  .otx-brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .otx-login-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 26px 22px 78px;
+    min-height: 0;
+  }
+  .otx-editorial {
+    padding: 0;
+    width: 100%;
+    max-width: 440px;
+  }
+  .otx-eyebrow {
+    font-size: 8px;
+  }
+  .otx-editorial h1 {
+    font-size: 39px;
+    margin: 15px 0 12px;
+  }
+  .otx-editorial p {
+    font-size: 12px;
+  }
+  .otx-editorial-rule,
+  .otx-capabilities {
+    display: none;
+  }
+  .otx-auth-card {
+    max-width: 440px;
+    padding: 28px 25px 22px;
+    background: linear-gradient(135deg, #102632d9, #07131ef2);
+  }
+  .otx-auth-card h2 {
+    font-size: 28px;
+  }
+  .otx-card-kicker {
+    margin-bottom: 20px;
+  }
+  .otx-login-footer {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 7px;
+    padding: 12px 24px max(20px, env(safe-area-inset-bottom));
+  }
+  .otx-motion-control {
+    position: absolute;
+    bottom: 85px;
+    left: 24px;
+  }
+  .otx-vignette {
+    background: linear-gradient(0deg, #040d19, transparent 60%, #040d1955);
+  }
+  .otx-input input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .otx-login * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .otx-arrival {
+    display: none;
+  }
+}
+
+.otx-workspace-loading { min-height:100dvh; display:grid; place-items:center; background:#040d19; color:#a5d9c8; font:14px Inter,sans-serif; }
