@@ -522,3 +522,5 @@
 }
 
 .otx-workspace-loading { min-height:100dvh; display:grid; place-items:center; background:#040d19; color:#a5d9c8; font:14px Inter,sans-serif; }
+
+.otx-demo-button{width:100%;padding:12px;border:1px solid #80d8b950;border-radius:8px;color:#b1e6d0;font-size:12px;cursor:pointer;margin-top:14px;background:#12332c44}.otx-demo-button:hover{background:#1b4a3e66}
