@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-const DemoWorkspace = React.lazy(() => import("./login/DemoWorkspace"));
 const App = React.lazy(() => import("./App"));
 import {
   getAuthPersistence,
@@ -61,7 +60,7 @@ if (typeof window !== "undefined") {
 /* ─────────────────────────────────────────────────────────────
    Auth Screen
 ───────────────────────────────────────────────────────────── */
-function AuthScreen({ onAuthed, onDemo }: { onAuthed: () => void; onDemo: () => void }) {
+function AuthScreen({ onAuthed }: { onAuthed: () => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -163,7 +162,6 @@ function AuthScreen({ onAuthed, onDemo }: { onAuthed: () => void; onDemo: () => 
             {notice && <div className="otx-auth-notice" role="status">{notice}</div>}
             <button type="submit" className="otx-submit" disabled={busy}><span>{busy ? "Please wait…" : mode === "login" ? "Enter workspace" : "Create workspace"}</span><ArrowRight size={18} /></button>
           </form>
-          <button type="button" className="otx-demo-button" onClick={onDemo} disabled={busy}>Try demo · No signup needed</button>
           <div className="otx-card-footer"><ShieldCheck size={14} /><span>Private by design. Focused on you.</span></div>
         </section>
       </main>
@@ -204,7 +202,6 @@ function PasswordRecoveryScreen({ onDone }: { onDone: () => void }) {
    Root / Splash
 ───────────────────────────────────────────────────────────── */
 function Root() {
-  const [demo, setDemo] = useState(false);
   const [status, setStatus] = useState<"checking" | "out" | "in" | "recovery">("checking");
 
   useEffect(() => {
@@ -328,8 +325,7 @@ function Root() {
     );
   }
 
-  if (status === "out" && demo) return <React.Suspense fallback={<div className="otx-workspace-loading">Opening demo…</div>}><Arrival><DemoWorkspace onExit={() => setDemo(false)} /></Arrival></React.Suspense>;
-  if (status === "out") return <AuthScreen onAuthed={() => setStatus("in")} onDemo={() => setDemo(true)} />;
+  if (status === "out") return <AuthScreen onAuthed={() => setStatus("in")} />;
   if (status === "recovery") return <PasswordRecoveryScreen onDone={() => setStatus("in")} />;
   return <React.Suspense fallback={<div className="otx-workspace-loading" role="status">Opening your workspace…</div>}><Arrival><App onLogout={async () => {
     try {

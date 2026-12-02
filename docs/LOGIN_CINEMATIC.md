@@ -17,7 +17,3 @@ Production Vite/PWA build passes. Browser smoke checks at 1440×1000 and 390×84
 Full application TypeScript checking is currently blocked by existing errors in `App.tsx` and `PerformanceReport.tsx`; the changed login files report none. Browser performance here uses software rendering and is not a physical-device FPS benchmark. Check iOS/Android PWA and real sign-in before production release.
 
 Preview uses the application's existing browser-public Supabase configuration in an ignored `.env.local`; no server credentials or database changes are required.
-
-## Public demo
-
-“Try demo” on the signed-out login opens a standalone sample workspace. It uses no credentials, backend calls, account storage, or live market feed. Visitors can filter six fictional trades and edit notes held only in React state. Reset clears notes and filters; leaving or refreshing discards the demo. This is a limited product tour, not access to the full authenticated application.
