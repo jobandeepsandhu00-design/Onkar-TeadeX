@@ -1,23 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 const App = React.lazy(() => import("./App"));
-import {
-  getAuthPersistence,
-  login,
-  logout,
-  me,
-  register,
-  requestPasswordReset,
-  setAuthPersistence,
-  supabase,
-  updatePassword,
-} from "./api";
-import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, Check } from "lucide-react";
+import { logout, supabase, updatePassword } from "./api";
 import "./index.css";
-import CinematicBackground, { useReducedMotion } from "./login/CinematicBackground";
 import Arrival from "./login/Arrival";
-import gsap from "gsap";
-import "./login/login.css";
+import CinematicLogin from "./login/CinematicLogin";
 import { NotificationCenterProvider } from "./notifications/NotificationCenter";
 import Jarvis from "./jarvis/Jarvis";
 import { JARVIS_ENABLED } from "./jarvis/app-bridge";
@@ -57,119 +44,6 @@ if (typeof window !== "undefined") {
   }, true);
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Auth Screen
-───────────────────────────────────────────────────────────── */
-function AuthScreen({ onAuthed }: { onAuthed: () => void }) {
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(() => getAuthPersistence());
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    const remembered = localStorage.getItem("tradex_remembered_email");
-    if (remembered) {
-      setEmail(remembered);
-    }
-  }, []);
-
-  const submit = async () => {
-    setErr(null);
-    if (!email.trim() || !password) { setErr("Email and password are required."); return; }
-    if (password.length < 6) { setErr("Password must be at least 6 characters."); return; }
-    setBusy(true);
-    try {
-      setAuthPersistence(rememberMe);
-      if (mode === "login") {
-        await login(email.trim().toLowerCase(), password);
-        if (rememberMe) {
-          localStorage.setItem("tradex_remembered_email", email.trim().toLowerCase());
-        } else {
-          localStorage.removeItem("tradex_remembered_email");
-        }
-      } else {
-        await register(email.trim().toLowerCase(), password);
-      }
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (sessionData.session) onAuthed();
-      else setNotice("Check your email to confirm your account, then sign in.");
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Something went wrong.";
-      setErr(msg === "unauthorized" ? "Invalid email or password." : msg);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const forgotPassword = async () => {
-    setErr(null);
-    setNotice(null);
-    if (!email.trim()) { setErr("Enter your email address first."); return; }
-    setBusy(true);
-    try {
-      await requestPasswordReset(email.trim().toLowerCase());
-      setNotice("Password reset email sent. Check your inbox.");
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : "Could not send reset email.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const screen = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const context = gsap.context(() => {
-      if (!reduced) gsap.from(".otx-enter", { y: 20, opacity: 0, duration: .9, stagger: .12, ease: "power3.out" });
-    }, screen);
-    return () => context.revert();
-  }, [reduced]);
-
-  return (
-    <div className="otx-login" ref={screen}>
-      <CinematicBackground />
-      <div className="otx-vignette" aria-hidden="true" />
-      <header className="otx-login-header otx-enter">
-        <a className="otx-brand" href="/" aria-label="Onkar TradeX home"><img src="/onkar-tradex-logo.png" alt="" /><span>ONKAR<span>TRADEX</span></span></a>
-        <span className="otx-header-note"><i /> YOUR PRIVATE TRADING WORKSPACE</span>
-      </header>
-      <main className="otx-login-layout">
-        <section className="otx-editorial otx-enter" aria-label="Trading workspace introduction">
-          <span className="otx-eyebrow"><i /> PRECISION. DISCIPLINE. PERSPECTIVE.</span>
-          <h1>A clearer edge.<br /><span>A stronger you.</span></h1>
-          <p>Turn market insight into measured action.<br />Your journal, your strategy, your next chapter.</p>
-          <div className="otx-editorial-rule" />
-          <div className="otx-capabilities"><span>01 <b>Journal</b></span><span>02 <b>Analyze</b></span><span>03 <b>Evolve</b></span></div>
-        </section>
-        <section className="otx-auth-card otx-enter" aria-labelledby="auth-title">
-          <div className="otx-card-kicker"><ShieldCheck size={16} /> THE TRADER’S WORKSPACE <span><ArrowRight size={14} /></span></div>
-          <h2 id="auth-title">{mode === "login" ? "Welcome back." : "Build your edge."}</h2>
-          <p className="otx-card-description">{mode === "login" ? "Your next session starts with clarity." : "Create your private trading workspace."}</p>
-          <div className="otx-auth-tabs" aria-label="Account access">
-            {(["login", "register"] as const).map(m => <button key={m} type="button" aria-pressed={mode === m} disabled={busy} onClick={() => {setMode(m); setErr(null); setNotice(null);}}>{m === "login" ? "Sign in" : "Create account"}</button>)}
-          </div>
-          <form onSubmit={event => {event.preventDefault(); if (!busy) void submit();}} aria-busy={busy}>
-            <label htmlFor="otx-email">Email address</label>
-            <div className="otx-input"><Mail size={17} /><input id="otx-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} disabled={busy} /></div>
-            <label htmlFor="otx-password">Password</label>
-            <div className="otx-input"><Lock size={17} /><input id="otx-password" name="password" type={showPassword ? "text" : "password"} required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Enter your password" value={password} onChange={e => setPassword(e.target.value)} disabled={busy} /><button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-            <div className="otx-auth-options"><label><input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} disabled={busy} />Remember me</label>{mode === "login" && <button type="button" onClick={forgotPassword} disabled={busy}>Forgot password?</button>}</div>
-            {err && <div className="otx-auth-error" role="alert">{err}</div>}
-            {notice && <div className="otx-auth-notice" role="status">{notice}</div>}
-            <button type="submit" className="otx-submit" disabled={busy}><span>{busy ? "Please wait…" : mode === "login" ? "Enter workspace" : "Create workspace"}</span><ArrowRight size={18} /></button>
-          </form>
-          <div className="otx-card-footer"><ShieldCheck size={14} /><span>Private by design. Focused on you.</span></div>
-        </section>
-      </main>
-      <footer className="otx-login-footer otx-enter"><span>ONKAR TRADEX <b> / </b> BUILT FOR THE LONG GAME</span><span><i /> SIMULATED MARKET VISUALIZATION · NOT LIVE PRICES</span></footer>
-    </div>
-  );
-}
-
 function PasswordRecoveryScreen({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -202,6 +76,7 @@ function PasswordRecoveryScreen({ onDone }: { onDone: () => void }) {
    Root / Splash
 ───────────────────────────────────────────────────────────── */
 function Root() {
+  const loginPending = useRef(false);
   const [status, setStatus] = useState<"checking" | "out" | "in" | "recovery">("checking");
 
   useEffect(() => {
@@ -214,7 +89,7 @@ function Root() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === "PASSWORD_RECOVERY") setStatus("recovery");
-      else setStatus(session ? "in" : "out");
+      else if (!(session && loginPending.current)) setStatus(session ? "in" : "out");
     });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
@@ -325,7 +200,7 @@ function Root() {
     );
   }
 
-  if (status === "out") return <AuthScreen onAuthed={() => setStatus("in")} />;
+  if (status === "out") return <CinematicLogin onAuthed={() => setStatus("in")} onPending={pending => { loginPending.current = pending; }} />;
   if (status === "recovery") return <PasswordRecoveryScreen onDone={() => setStatus("in")} />;
   return <React.Suspense fallback={<div className="otx-workspace-loading" role="status">Opening your workspace…</div>}><Arrival><App onLogout={async () => {
     try {

@@ -1,15 +1,15 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
-import { useReducedMotion } from "./CinematicBackground";
+import { useGraphicsQuality } from "./GraphicsQualityManager";
 /** Mounted only after the existing auth gate has admitted the session. */
 export default function Arrival({ children }: { children: ReactNode }) {
   const veil = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  const { reduced } = useGraphicsQuality();
   useEffect(() => {
     const context = gsap.context(() => {
       gsap.to(veil.current, {
         opacity: 0,
-        duration: reduced ? 0 : 0.85,
+        duration: reduced ? 0 : 0.25,
         ease: "power2.inOut",
         onComplete: () => {
           if (veil.current) veil.current.hidden = true;

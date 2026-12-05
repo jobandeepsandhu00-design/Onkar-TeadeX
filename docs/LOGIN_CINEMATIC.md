@@ -1,19 +1,41 @@
-# Cinematic login
+# Bull vs. Bear login — implementation and verification
 
-The login scene lives in `artifacts/trading-os/src/login`. It is lazy-loaded and isolated behind an error boundary; no images, videos, external environment maps, or market-data endpoints power the scene.
+The existing React 19/Vite/TypeScript application and Supabase authentication provider are retained. No Next.js migration, database changes, dashboard edits, broker integration changes, or new dependencies. Existing Three.js, React Three Fiber, Drei, GSAP and lucide-react are reused. The decorative chart is a bounded Canvas 2D simulation; it does not need another chart package or a live feed.
 
-- `simulation.ts`: deterministic decorative OHLC series, bullish drift, bearish pullbacks, and breakout/retest phases. Prices never enter application state or trading APIs.
-- `CandleScene.tsx`: bounded pool of rounded 3D candles with physical glass/metal materials, custom GLSL rim glow/halos/light shafts, procedural reflection environment, shadows, fog, particles, price levels, and pointer parallax. Candles recycle beyond the viewport as they travel up/right.
-- `CinematicBackground.tsx`: small-screen/low-core/save-data quality selection, runtime performance downgrade, lazy-load/WebGL fallback, pause control, visibility suspension, and live reduced-motion preference.
-- `Arrival.tsx`: GSAP veil transition after the existing Supabase session gate admits the user. Reduced motion skips the transition.
-- `login.css`: scoped responsive glass panel and layout, accessible focus indicators, safe-area spacing, and reduced-motion styles.
+## Files
 
-The existing Supabase sign-in, persistence selection, reset, registration, recovery, and logout calls remain. Enter submits once through the form. Confirmation-only registration stays on the form with instructions, instead of treating a user record without a session as authenticated.
+Added under `artifacts/trading-os/src/login/`:
+- `CinematicLogin.tsx`: accessible centered form, session-once GSAP introduction, scene error boundary, quality controls, confirmed-auth transition.
+- `useLogin.ts`: isolated auth logic; existing provider calls and persistence; synchronous duplicate-request lock; generic errors; confirmation-only signup handling.
+- `GraphicsQualityManager.ts`: device/save-data selection, user quality override, pause, visibility and reduced-motion handling.
+- `TradingScene.tsx`: lazy GLB models, physical metal materials, procedural reflection environment, lights, shadows, fog, gold particles, GLSL atmospheric light and restrained animal deformation.
+- `MarketCandlestickBackground.tsx`: bounded simulated OHLC chart, horizontal movement, latest-candle updates, support/resistance, subtle breakout pulses and XAU/USD + GBP/JPY labels.
+- `bull-bear.css`: responsive layout, floating labels, gold button, focus indicators, safe areas, layered-image fallback, pause and reduced-motion styles.
 
-## Verification
+Updated: `src/main.tsx` (login integration and pending-auth event coordination), `src/login/Arrival.tsx` (short dashboard arrival), `index.html` (allow pinch zoom), `vite.config.ts` (precache fallback WebP artwork), this document.
 
-Production Vite/PWA build passes. Browser smoke checks at 1440×1000 and 390×844 show a rendered WebGL canvas, no horizontal overflow, and no uncaught runtime errors. Mocked Supabase tests cover rejected login, a single request on Enter, password visibility, reset success, confirmation-only registration, and successful-session dashboard transition. Pause, reduced motion, and context-loss fallback are checked. No real account credentials or trades were used.
+Added under `public/login/`: `bull.glb`, `bear.glb`, `bull.webp`, `bear.webp`, `ASSETS.md`.
 
-Full application TypeScript checking is currently blocked by existing errors in `App.tsx` and `PerformanceReport.tsx`; the changed login files report none. Browser performance here uses software rendering and is not a physical-device FPS benchmark. Check iOS/Android PWA and real sign-in before production release.
+Removed superseded login files: `CandleScene.tsx`, `CinematicBackground.tsx`, `simulation.ts`, `login.css`.
 
-Preview uses the application's existing browser-public Supabase configuration in an ignored `.env.local`; no server credentials or database changes are required.
+Added reproducible browser checks: `scripts/verification/cinematic-login.cjs` and `cinematic-graphics.cjs`. They require Playwright in the development environment and Chromium (`CHROMIUM_PATH`, defaults to `/usr/bin/chromium`). Point `LOGIN_TEST_URL` at a production preview (defaults to `http://localhost:3001`). Screenshots go to `LOGIN_ARTIFACTS` or `/tmp/onkar-login-artifacts`. Auth tests intercept provider requests and never use real account credentials.
+
+## Assets and performance
+
+See `public/login/ASSETS.md` for sources and CC0 licences. Bull: 661,156 bytes; bear: 667,996 bytes, reduced from 3,772,308 combined bytes by removing unused textures. Models retain their original mesh topology. No Draco decoder or additional dependency is required at this size. Model downloads are deferred to the 3D tier. Mobile/coarse-pointer, low-memory, save-data and reduced-motion users get lightweight WebP art; no GLB downloads. Low is layered art, not a claim of full 3D.
+
+Ultra: higher DPR, 85 particles, both shadow lights. High: bounded DPR, 45 particles, one shadow light. Medium: DPR 1, 18 particles, no dynamic shadows. Slow-frame monitoring downgrades High/Ultra to Medium. All tiers can be paused; hidden tabs stop rendering. Scene clones, materials and geometries dispose on unmount. Failed WebGL/model loading falls back without blocking authentication. WebP fallback artwork is precached for installed PWA/offline use. Offline authentication still requires connectivity.
+
+## Validation
+
+- Production Vite build and PWA generation pass.
+- Login browser checks pass: single request for duplicate submissions, failure feedback, password visibility, neutral reset response, confirmation-only registration, confirmed-session transition, no password in localStorage, reduced motion, pause/resume, no horizontal overflow at 320/390/768/1440 pixels.
+- Graphics checks cover production WebGL, shader errors, context loss, zero GLB downloads on mobile, and form availability when fallback images fail.
+- Existing full-app TypeScript check remains blocked by errors in untouched `App.tsx` and `PerformanceReport.tsx`; no errors are reported in new/changed login files.
+- No lint script is defined in this repository. Prettier checks and `git diff --check` cover changed source formatting; no claim of an ESLint pass.
+
+## Limits
+
+No reference image was attached in the conversation, so the written direction was used. The models are unrigged: shader-based head/hoof/tail and breathing movement is subtle procedural deformation, not skeletal gait animation. Low-tier images do not have independently articulated limbs. Atmospheric lighting and the reflective floor are economical approximations, not ray-traced volumetrics or mirror reflections. No expensive depth-of-field pass is used, preserving form readability and mobile speed.
+
+All market values are fictional and labelled SIMULATED; no public MT5 feed was verified as authorized. Passkeys/biometrics were not added because existing auth does not expose them. No real credentials were used for verification. Hardware iPhone/Android FPS and native installed-PWA tests require physical devices; Chromium viewport tests are not a physical-device performance certification.

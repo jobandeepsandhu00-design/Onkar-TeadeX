@@ -81,7 +81,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
         // Kokoro is lazy so ordinary PWA installs do not download the ML worker.
         globIgnores: ["**/kokoro.worker-*.js"],
         navigateFallback: "/index.html",
