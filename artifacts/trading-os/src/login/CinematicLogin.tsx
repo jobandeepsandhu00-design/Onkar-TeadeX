@@ -64,10 +64,6 @@ export default function CinematicLogin({
     setFailed(true);
     setReady(false);
   }, []);
-  const slow = useCallback(
-    () => graphics.setQuality("medium"),
-    [graphics.setQuality],
-  );
   const confirmed = async () => {
     if (!graphics.reduced && root.current) {
       await new Promise<void>((resolve) => {
@@ -167,7 +163,6 @@ export default function CinematicLogin({
               <TradingScene
                 quality={graphics.quality}
                 moving={graphics.moving}
-                onSlow={slow}
                 onReady={sceneReady}
                 onLost={sceneFailed}
               />

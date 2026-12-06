@@ -8,17 +8,11 @@ export function useGraphicsQuality() {
   const [paused, setPaused] = useState(false);
   const [quality, setQuality] = useState<GraphicsQuality>(() => {
     const n = navigator as Navigator & {
-      deviceMemory?: number;
       connection?: { saveData?: boolean };
     };
-    if (
-      matchMedia("(pointer:coarse)").matches ||
-      innerWidth < 760 ||
-      n.connection?.saveData ||
-      (n.deviceMemory || 8) <= 4 ||
-      n.hardwareConcurrency <= 4
-    )
-      return "low";
+    // Touch input and screen size do not determine GPU capability.
+    // Start phones at High too; respect an explicit data-saving preference.
+    if (n.connection?.saveData) return "low";
     return "high";
   });
   useEffect(() => {

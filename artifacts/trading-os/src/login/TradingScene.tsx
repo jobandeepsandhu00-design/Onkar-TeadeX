@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Environment,
@@ -215,22 +215,32 @@ function ContextMonitor({
 export default function TradingScene({
   moving,
   quality,
-  onSlow,
   onReady,
   onLost,
 }: {
   moving: boolean;
   quality: GraphicsQuality;
-  onSlow: () => void;
   onReady: () => void;
   onLost: () => void;
 }) {
+  // Adapt resolution under load without silently removing High-tier effects.
+  const [resolutionLimited, setResolutionLimited] = useState(false);
+  useEffect(() => setResolutionLimited(false), [quality]);
+  const limitResolution = () => setResolutionLimited(true);
   return (
     <Canvas
       aria-hidden="true"
       orthographic
       camera={{ position: [0, 1.4, 14], zoom: 85 }}
-      dpr={quality === "ultra" ? [1, 1.75] : quality === "high" ? [1, 1.4] : 1}
+      dpr={
+        resolutionLimited
+          ? 1
+          : quality === "ultra"
+            ? [1, 1.75]
+            : quality === "high"
+              ? [1, 1.4]
+              : 1
+      }
       shadows={quality !== "medium"}
       frameloop={moving ? "always" : "demand"}
       gl={GL_OPTIONS}
@@ -251,9 +261,9 @@ export default function TradingScene({
       />
       {moving && quality !== "medium" && (
         <PerformanceMonitor
-          onDecline={onSlow}
+          onDecline={limitResolution}
           flipflops={2}
-          onFallback={onSlow}
+          onFallback={limitResolution}
         />
       )}
     </Canvas>

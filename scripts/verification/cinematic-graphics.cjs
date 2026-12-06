@@ -57,7 +57,14 @@ fs.mkdirSync(out, { recursive: true });
       .getByRole("heading", { name: "Welcome Back", exact: true })
       .waitFor();
     await m.waitForTimeout(4100);
-    assert.equal(models, 0);
+    await m.locator(".bv-models-ready").waitFor();
+    assert.equal(await m.getByLabel("Graphics quality").inputValue(), "high");
+    assert.equal(models, 2);
+    assert.equal(await m.locator(".bv-scene canvas").count(), 1);
+    await m.getByLabel("Graphics quality").selectOption("low");
+    assert.equal(await m.locator(".bv-scene").count(), 0);
+    await m.getByLabel("Graphics quality").selectOption("high");
+    await m.locator(".bv-models-ready").waitFor();
     await m.screenshot({
       path: path.join(out, "bull-bear-mobile.png"),
       fullPage: true,
@@ -76,7 +83,7 @@ fs.mkdirSync(out, { recursive: true });
     );
     await f.close();
     console.log(
-      "PASS production WebGL, shader compilation, context loss, zero mobile model downloads, missing image fallback; screenshots saved.",
+      "PASS production WebGL, shader compilation, context loss, automatic mobile High graphics and manual Low fallback, missing image fallback; screenshots saved.",
     );
   } finally {
     await browser.close();
