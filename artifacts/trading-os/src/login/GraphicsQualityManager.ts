@@ -5,15 +5,14 @@ export function useGraphicsQuality() {
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [hidden, setHidden] = useState(document.hidden);
-  const [paused, setPaused] = useState(false);
-  const [quality, setQuality] = useState<GraphicsQuality>(() => {
+  const [quality] = useState<GraphicsQuality>(() => {
     const n = navigator as Navigator & {
       connection?: { saveData?: boolean };
     };
-    // Touch input and screen size do not determine GPU capability.
-    // Start phones at High too; respect an explicit data-saving preference.
     if (n.connection?.saveData) return "low";
-    return "high";
+    return matchMedia("(max-width: 760px) and (pointer: coarse)").matches
+      ? "ultra"
+      : "high";
   });
   useEffect(() => {
     const m = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,10 +27,7 @@ export function useGraphicsQuality() {
   }, []);
   return {
     quality,
-    setQuality,
     reduced,
-    paused,
-    setPaused,
-    moving: !reduced && !paused && !hidden,
+    moving: !reduced && !hidden,
   };
 }

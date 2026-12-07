@@ -342,44 +342,6 @@
 .bv-field input:focus-visible {
   outline: none;
 }
-.bv-footer {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 20px 4vw max(22px, env(safe-area-inset-bottom));
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  color: #9299a6;
-}
-.bv-controls {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 9px;
-  letter-spacing: 0;
-}
-.bv-controls label {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-}
-.bv-controls select {
-  background: #12161a;
-  color: #cfc5a8;
-  padding: 6px;
-  border: 1px solid #9299a633;
-  border-radius: 5px;
-}
-.bv-controls button {
-  padding: 7px 10px;
-  border: 1px solid #9299a633;
-  border-radius: 20px;
-  color: #cfc5a8;
-  cursor: pointer;
-}
 .bv-ambient {
   position: absolute;
   inset: 0;
@@ -543,9 +505,6 @@
   .bv-login {
     min-height: 100svh;
   }
-  .bv-footer {
-    margin-top: 20px;
-  }
 }
 @media (max-width: 1000px) {
   .bv-header-label {
@@ -630,14 +589,6 @@
   }
   .bv-options {
     font-size: 11px;
-  }
-  .bv-footer {
-    flex-direction: column;
-    gap: 16px;
-    padding-top: 16px;
-  }
-  .bv-controls {
-    order: -1;
   }
   .bv-tickers {
     position: relative;

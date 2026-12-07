@@ -18,10 +18,7 @@ import {
 } from "lucide-react";
 import gsap from "gsap";
 import { useLogin } from "./useLogin";
-import {
-  useGraphicsQuality,
-  type GraphicsQuality,
-} from "./GraphicsQualityManager";
+import { useGraphicsQuality } from "./GraphicsQualityManager";
 import MarketCandlestickBackground from "./MarketCandlestickBackground";
 import "./bull-bear.css";
 const TradingScene = lazy(() => import("./TradingScene"));
@@ -157,7 +154,11 @@ export default function CinematicLogin({
         <img className="bv-animal-right" src="/login/bear.webp" alt="" />
       </div>
       {show3D && (
-        <div className="bv-scene" aria-hidden="true">
+        <div
+          className="bv-scene"
+          data-graphics-quality={graphics.quality}
+          aria-hidden="true"
+        >
           <SceneBoundary onFail={sceneFailed}>
             <Suspense fallback={null}>
               <TradingScene
@@ -338,38 +339,6 @@ export default function CinematicLogin({
           </div>
         </section>
       </main>
-      <footer className="bv-footer">
-        <div className="bv-controls">
-          <label>
-            Graphics
-            <select
-              aria-label="Graphics quality"
-              value={graphics.quality}
-              onChange={(e) =>
-                graphics.setQuality(e.target.value as GraphicsQuality)
-              }
-            >
-              {["ultra", "high", "medium", "low"].map((q) => (
-                <option key={q} value={q}>
-                  {q[0].toUpperCase() + q.slice(1)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={graphics.reduced}
-            aria-pressed={graphics.paused || graphics.reduced}
-            onClick={() => graphics.setPaused(!graphics.paused)}
-          >
-            {graphics.reduced
-              ? "Reduced motion"
-              : graphics.paused
-                ? "Resume animation"
-                : "Pause animation"}
-          </button>
-        </div>
-      </footer>
       <div className="bv-success-light" aria-hidden="true" />
     </div>
   );

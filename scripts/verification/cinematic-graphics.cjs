@@ -21,7 +21,7 @@ fs.mkdirSync(out, { recursive: true });
       if (m.type() === "error") errors.push(m.text());
     });
     await p.goto(BASE_URL);
-    await p.getByLabel("Graphics quality").selectOption("high");
+    await p.locator('.bv-scene[data-graphics-quality="high"]').waitFor();
     await p.locator(".bv-scene canvas").waitFor();
     await p.waitForTimeout(5000);
     assert.equal(await p.locator("canvas").count(), 2);
@@ -58,13 +58,14 @@ fs.mkdirSync(out, { recursive: true });
       .waitFor();
     await m.waitForTimeout(4100);
     await m.locator(".bv-models-ready").waitFor();
-    assert.equal(await m.getByLabel("Graphics quality").inputValue(), "high");
+    await m.locator('.bv-scene[data-graphics-quality="ultra"]').waitFor();
+    assert.equal(await m.getByLabel("Graphics quality").count(), 0);
+    assert.equal(
+      await m.getByRole("button", { name: "Pause animation" }).count(),
+      0,
+    );
     assert.equal(models, 2);
     assert.equal(await m.locator(".bv-scene canvas").count(), 1);
-    await m.getByLabel("Graphics quality").selectOption("low");
-    assert.equal(await m.locator(".bv-scene").count(), 0);
-    await m.getByLabel("Graphics quality").selectOption("high");
-    await m.locator(".bv-models-ready").waitFor();
     await m.screenshot({
       path: path.join(out, "bull-bear-mobile.png"),
       fullPage: true,
@@ -83,7 +84,7 @@ fs.mkdirSync(out, { recursive: true });
     );
     await f.close();
     console.log(
-      "PASS production WebGL, shader compilation, context loss, automatic mobile High graphics and manual Low fallback, missing image fallback; screenshots saved.",
+      "PASS production WebGL, shader compilation, context loss, automatic mobile Ultra graphics, no manual controls, missing image fallback; screenshots saved.",
     );
   } finally {
     await browser.close();

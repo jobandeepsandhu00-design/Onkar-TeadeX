@@ -106,20 +106,11 @@ const assert = require("node:assert/strict");
         false,
       );
     }
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.getByLabel("Graphics quality").selectOption("low");
-    await page.getByRole("button", { name: "Pause animation" }).click();
     const still = await page
       .locator(".bv-market")
       .evaluate((c) => c.toDataURL());
     await page.waitForTimeout(250);
     assert.equal(
-      await page.locator(".bv-market").evaluate((c) => c.toDataURL()),
-      still,
-    );
-    await page.getByRole("button", { name: "Resume animation" }).click();
-    await page.waitForTimeout(300);
-    assert.notEqual(
       await page.locator(".bv-market").evaluate((c) => c.toDataURL()),
       still,
     );
@@ -183,7 +174,7 @@ const assert = require("node:assert/strict");
     assert.equal(await p.locator(".bv-login").count(), 0);
     await p.close();
     console.log(
-      "PASS: duplicate submissions, invalid login, reset, confirmation-only registration, confirmed-session transition, password visibility/storage, reduced motion, pause/resume, 320/390/768/1440 layouts.",
+      "PASS: duplicate submissions, invalid login, reset, confirmation-only registration, confirmed-session transition, password visibility/storage, reduced motion, 320/390/768/1440 layouts.",
     );
   } finally {
     await browser.close();
