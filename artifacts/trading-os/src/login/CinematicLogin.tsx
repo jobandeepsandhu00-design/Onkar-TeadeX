@@ -339,7 +339,6 @@ export default function CinematicLogin({
         </section>
       </main>
       <footer className="bv-footer">
-        <span>BUILT FOR DISCIPLINE. DESIGNED FOR YOU.</span>
         <div className="bv-controls">
           <label>
             Graphics
@@ -370,7 +369,6 @@ export default function CinematicLogin({
                 : "Pause animation"}
           </button>
         </div>
-        <span>SIMULATED MARKETS · NOT LIVE PRICES</span>
       </footer>
       <div className="bv-success-light" aria-hidden="true" />
     </div>

@@ -347,7 +347,7 @@
   z-index: 5;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 16px;
   padding: 20px 4vw max(22px, env(safe-area-inset-bottom));
   font-size: 8px;
